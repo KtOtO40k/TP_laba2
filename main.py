@@ -1,12 +1,16 @@
-
-
 from abc import ABC, abstractmethod
 import copy
 import json
 import random
 
-# ЛАБА 3
 
+from laba5 import (
+    Companion, GameEvent, GameEventPublisher, ConsoleListener, ScoreResetListener,
+    BuffHandler, BarrierHandler, InvulnerabilityHandler
+)
+
+
+# ЛАБА 3
 
 # 1. SINGLETON
 class GameSystem:
@@ -32,16 +36,14 @@ class Player:
 
     def take_damage(self, damage):
         self.health -= damage
-        if self.health < 0:
-            self.health = 0
+        if self.health < 0: self.health = 0
 
     def is_alive(self):
         return self.health > 0
 
 
 class PlayerBuilder:
-    def __init__(self):
-        self.player = Player()
+    def __init__(self): self.player = Player()
 
     def set_name(self, name):
         print(f"BUILDER: устанавливаем имя: {name}")
@@ -75,18 +77,15 @@ class Enemy:
         self.hp = hp
         self.damage = damage
 
-    def get_name(self):
-        return self.name
+    def get_name(self): return self.name
 
-    def is_alive(self):
-        return self.hp > 0
+    def is_alive(self): return self.hp > 0
 
     def take_damage(self, damage):
         system = GameSystem()
         system.message(f"{self.name} получает {damage} урона!")
         self.hp -= damage
-        if self.hp > 0:
-            system.message(f"У {self.name} осталось {self.hp} HP")
+        if self.hp > 0: system.message(f"У {self.name} осталось {self.hp} HP")
 
     def attack(self, player):
         system = GameSystem()
@@ -96,8 +95,7 @@ class Enemy:
 
 class Zone(ABC):
     @abstractmethod
-    def create_enemy(self):
-        pass
+    def create_enemy(self): pass
 
     def enter(self):
         enemy = self.create_enemy()
@@ -130,12 +128,10 @@ class Armor:
 
 class EquipFactory(ABC):
     @abstractmethod
-    def make_weapon(self):
-        pass
+    def make_weapon(self): pass
 
     @abstractmethod
-    def make_armor(self):
-        pass
+    def make_armor(self): pass
 
 
 class CheapEquip(EquipFactory):
@@ -168,33 +164,25 @@ class Item:
         print(f"PROTOTYPE: клонируем {self.name}")
         return copy.deepcopy(self)
 
+
 # ЛАБА 4
 
 # 1. DECORATOR
 class EnemyDecorator(Enemy):
-
-
     def __init__(self, wrapee):
-        # не вызываем __init__ родителя
         self.wrapee = wrapee
         self.system = GameSystem()
 
-    def get_name(self):
-        return self.wrapee.get_name()
+    def get_name(self): return self.wrapee.get_name()
 
-    def is_alive(self):
-        return self.wrapee.is_alive()
+    def is_alive(self): return self.wrapee.is_alive()
 
-    def take_damage(self, damage):
-        self.wrapee.take_damage(damage)
+    def take_damage(self, damage): self.wrapee.take_damage(damage)
 
-    def attack(self, player):
-        self.wrapee.attack(player)
+    def attack(self, player): self.wrapee.attack(player)
 
 
 class LegendaryDecorator(EnemyDecorator):
-
-
     def get_name(self):
         print("DECORATOR: LegendaryDecorator изменяет имя")
         return f"Легендарный {super().get_name()}"
@@ -207,7 +195,6 @@ class LegendaryDecorator(EnemyDecorator):
 
 
 class WindfuryDecorator(EnemyDecorator):
-
     def get_name(self):
         print("DECORATOR: WindfuryDecorator изменяет имя")
         return f"яростный {super().get_name()}"
@@ -221,7 +208,6 @@ class WindfuryDecorator(EnemyDecorator):
 
 # 2. ADAPTER
 class WeaponToEnemyAdapter(Enemy):
-
     def __init__(self, weapon):
         print(f"ADAPTER: превращаем оружие '{weapon.name}' во врага")
         super().__init__("Зачарованное оружие", 40, weapon.damage)
@@ -231,11 +217,9 @@ class WeaponToEnemyAdapter(Enemy):
     def take_damage(self, damage):
         self.system.message(f"{self.name} получает {damage} урона!")
         self.hp -= damage
-
         if random.random() <= 0.2:
             self.system.message("Магия рассеяна! Оружие падает на землю!")
             self.hp = 0
-
         if self.hp > 0:
             self.system.message(f"У {self.name} осталось {self.hp} HP")
 
@@ -246,22 +230,16 @@ class WeaponToEnemyAdapter(Enemy):
 
 # 3. FACADE
 class WeaponFacade:
-
     def __init__(self):
         print("FACADE: создаем фасад для оружия")
 
     def get_random_weapon(self):
-
         print("FACADE: получаем случайное оружие")
-
-
         weapon_type = random.choice(["cheap", "expensive"])
-
         if weapon_type == "cheap":
             factory = CheapEquip()
         else:
             factory = ExpensiveEquip()
-
         weapon = factory.make_weapon()
         print(f"FACADE: выбрано {weapon.name}")
         return weapon
@@ -269,16 +247,12 @@ class WeaponFacade:
 
 # 4. PROXY
 class PlayerProfile:
-
-
     def __init__(self, name, score=0):
         self.name = name
         self.score = score
 
 
 class ProfileDatabase:
-
-
     def __init__(self):
         self.filename = "profiles.json"
         try:
@@ -290,15 +264,11 @@ class ProfileDatabase:
 
     def get_profile(self, name):
         print("    >>> БД: читает файл...")
-        with open(self.filename, 'r') as f:
-            profiles = json.load(f)
-
+        with open(self.filename, 'r') as f: profiles = json.load(f)
         if name not in profiles:
             print(f"    >>> БД: создаем профиль для {name}")
             profiles[name] = {"name": name, "score": 0}
-            with open(self.filename, 'w') as f:
-                json.dump(profiles, f)
-
+            with open(self.filename, 'w') as f: json.dump(profiles, f)
         data = profiles[name]
         return PlayerProfile(data["name"], data["score"])
 
@@ -306,19 +276,15 @@ class ProfileDatabase:
         print("    >>> БД: записывает в файл")
         with open(self.filename, 'r') as f:
             profiles = json.load(f)
-
         if name not in profiles:
             profiles[name] = {"name": name, "score": score}
         else:
             profiles[name]["score"] = score
-
         with open(self.filename, 'w') as f:
             json.dump(profiles, f)
 
 
 class CachedProfileProxy:
-
-
     def __init__(self):
         print("PROXY: создаем кеширующую прокси")
         self.cache = {}
@@ -331,21 +297,16 @@ class CachedProfileProxy:
             self.cache[name] = profile
         else:
             print(f"PROXY: берем профиль из кеша")
-
         return self.cache[name]
 
     def update_score(self, name, score):
         print(f"PROXY: обновляем счет")
-
-        if name in self.cache:
-            self.cache[name].score = score
-
+        if name in self.cache: self.cache[name].score = score
         self.database.update_score(name, score)
 
 
-# НОВАЯ ЛОКАЦИЯ с ADAPTER и FACADE
+# НОВАЯ ЛОКАЦИЯ
 class HackerZone(Zone):
-
     def __init__(self):
         print("ZONE: создаем зону хакеров")
         self.weapon_facade = WeaponFacade()
@@ -356,27 +317,20 @@ class HackerZone(Zone):
         return WeaponToEnemyAdapter(weapon)
 
 
-
 def add_modifiers(enemy):
-
     system = GameSystem()
     system.message("Враг усилен магией!")
-
-
     decorated = enemy
-
-    if random.random() > 0.5:
-        decorated = LegendaryDecorator(decorated)
-
-    if random.random() > 0.5:
-        decorated = WindfuryDecorator(decorated)
-
+    if random.random() > 0.5: decorated = LegendaryDecorator(decorated)
+    if random.random() > 0.5: decorated = WindfuryDecorator(decorated)
     return decorated
 
 
+
+# ИГРА
+
+
 def main():
-
-
     # 1. SINGLETON
     system = GameSystem()
 
@@ -387,13 +341,31 @@ def main():
     # 2. BUILDER
     print("\n--- Создание персонажа (Builder) ---")
     name = input("Введите имя: ")
-
-
     profile = repository.get_profile(name)
     system.message(f"Текущий счет: {profile.score}")
 
+    # laba5
+    #  1.CHAIN OF RESPONSIBILITY
 
-    profile = repository.get_profile(name)
+    print("CHAIN OF RESPONSIBILITY: Тест расчета урона")
+
+    chain = BuffHandler(1.5)
+    chain.set_next(BarrierHandler(50)).set_next(InvulnerabilityHandler(False))
+
+
+
+    #  2. OBSERVER
+
+    publisher = GameEventPublisher()
+
+    publisher.subscribe(GameEvent.START, ConsoleListener())
+    publisher.subscribe(GameEvent.GAME_OVER, ConsoleListener())
+    publisher.subscribe(GameEvent.VICTORY, ConsoleListener())
+
+    publisher.subscribe(GameEvent.GAME_OVER, ScoreResetListener(repository, name))
+
+
+    publisher.notify(GameEvent.START, f"Игрок {name} начал игру")
 
     player = (PlayerBuilder()
               .set_name(name)
@@ -401,15 +373,20 @@ def main():
               .set_weapon("Пока без оружия")
               .set_armor("Пока без защиты")
               .build())
-
     system.message(f"Создан игрок: {player.name}, HP: {player.health}")
+
+    # 3. STRATEGY (COMPANION)
+    print("\n--- Выбор компаньона (Strategy) ---")
+    print("1. Воин (Ближний бой)")
+    print("2. Лучник (Дальний бой)")
+    c_choice = input("Кого берем (1-2): ")
+    companion = Companion(c_choice)
 
     # 4. ABSTRACT FACTORY
     print("\n--- Выбор экипировки (Abstract Factory) ---")
     print("1. Дешевая экипировка")
     print("2. Дорогая экипировка")
     choice = input("Выбор (1-2): ")
-
     if choice == "2":
         factory = ExpensiveEquip()
     else:
@@ -417,10 +394,8 @@ def main():
 
     weapon = factory.make_weapon()
     armor = factory.make_armor()
-
     player.weapon = weapon.name
     player.armor = armor.name
-
     system.message(f"Экипировка: {player.weapon} + {player.armor}")
 
     # 5. PROTOTYPE
@@ -434,9 +409,8 @@ def main():
     print("Выберите локацию:")
     print("1. Улицы")
     print("2. Корпорация")
-    print("3. Зона хакеров (использует Adapter+Facade)")
+    print("3. Зона хакеров")
     loc = input("Выбор (1-3): ")
-
     if loc == "2":
         zone = CorpZone()
     elif loc == "3":
@@ -460,6 +434,10 @@ def main():
         damage = 30
         enemy.take_damage(damage)
 
+        # NEW Компаньон помогает
+        if enemy.is_alive():
+            companion.attack(enemy)
+
         if not enemy.is_alive():
             system.message("Враг повержен!")
             break
@@ -470,23 +448,25 @@ def main():
             system.message("Вы погибли...")
             break
 
-
     print("\n" + "=" * 60)
     if player.is_alive():
         print("ПОБЕДА!")
         new_score = profile.score + 100
         repository.update_score(name, new_score)
-        profile = repository.get_profile(name)
-        system.message(f"Новый счет: {profile.score}")
+
+        # NEW Уведомление о победе
+        publisher.notify(GameEvent.VICTORY, f"Очки +100. Всего: {new_score}")
     else:
         print("ПОРАЖЕНИЕ")
-        repository.update_score(name, 0)
+
+        # NEW Уведомление о проигрыше
+        publisher.notify(GameEvent.GAME_OVER, "Игрок убит")
+
+
+        current_prof = repository.get_profile(name)
+        print(f"Текущий счет в базе: {current_prof.score}")
+
     print("=" * 60)
-
-
-
-
-
 
 
 if __name__ == "__main__":
